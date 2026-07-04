@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Logs & backups (created by scripts/ in Phase 1)
+*.log
+backups/
+
+# Environment / secrets — never commit these
+.env

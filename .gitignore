@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Logs & backups
+*.log
+backups/
+
+# Environment / secrets — never commit these
+.env
+
+# OS files
+.DS_Store
