@@ -1,0 +1,11 @@
+# Snip dependencies (Phase 1)
+#
+# Install with:  pip install -r app/requirements.txt
+
+fastapi==0.115.6        # the web framework
+uvicorn[standard]==0.34.0  # the server that runs the app
+pydantic==2.10.4        # data validation (comes with FastAPI, pinned here for clarity)
+
+# --- for running the tests ---
+pytest==8.3.4
+httpx==0.28.1           # FastAPI's TestClient needs this
