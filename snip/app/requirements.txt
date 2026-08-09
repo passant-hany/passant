@@ -9,3 +9,5 @@ pydantic==2.10.4        # data validation (comes with FastAPI, pinned here for c
 # --- for running the tests ---
 pytest==8.3.4
 httpx==0.28.1           # FastAPI's TestClient needs this
+
+psycopg2-binary
