@@ -24,7 +24,10 @@ Then open http://127.0.0.1:8000/docs for an interactive UI.
 
 import secrets
 import string
+import os
+import psycopg2
 
+from psycopg2.extras import RealDictCursor
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, HttpUrl
@@ -83,27 +86,54 @@ def generate_code() -> str:
 # ---------------------------------------------------------------------------
 class Storage:
     def __init__(self) -> None:
-        # code -> {"url": str, "clicks": int}
-        self._links: dict[str, dict] = {}
+        self.conn = psycopg2.connect(
+            host=os.environ.get("DB_HOST", "localhost"),
+            port=os.environ.get("DB_PORT", "5432"),
+            dbname=os.environ.get("DB_NAME", "snip"),
+            user=os.environ.get("DB_USER", "snipuser"),
+            password=os.environ.get("DB_PASSWORD", "snippassword"),
+        )
+        self._create_table()
+
+    def _create_table(self) -> None:
+        with self.conn.cursor() as cur:
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS links (
+                    code TEXT PRIMARY KEY,
+                    url TEXT NOT NULL,
+                    clicks INTEGER NOT NULL DEFAULT 0
+                )
+            """)
+            self.conn.commit()
 
     def save(self, url: str) -> str:
-        """Store a URL under a fresh unique code and return that code."""
         code = generate_code()
-        # In the (very unlikely) event the random code is already taken, retry.
-        while code in self._links:
-            code = generate_code()
-        self._links[code] = {"url": url, "clicks": 0}
+        with self.conn.cursor() as cur:
+            # retry on the rare chance of a collision
+            while True:
+                cur.execute("SELECT 1 FROM links WHERE code = %s", (code,))
+                if cur.fetchone() is None:
+                    break
+                code = generate_code()
+            cur.execute(
+                "INSERT INTO links (code, url, clicks) VALUES (%s, %s, 0)",
+                (code, url),
+            )
+            self.conn.commit()
         return code
 
     def get(self, code: str) -> dict | None:
-        """Return the record for a code, or None if it doesn't exist."""
-        return self._links.get(code)
+        with self.conn.cursor(cursor_factory=RealDictCursor) as cur:
+            cur.execute("SELECT url, clicks FROM links WHERE code = %s", (code,))
+            row = cur.fetchone()
+            return dict(row) if row else None
 
     def add_click(self, code: str) -> None:
-        """Increment the click counter for a code."""
-        if code in self._links:
-            self._links[code]["clicks"] += 1
-
+        with self.conn.cursor() as cur:
+            cur.execute(
+                "UPDATE links SET clicks = clicks + 1 WHERE code = %s", (code,)
+            )
+            self.conn.commit()
 
 # A single shared storage instance for the whole app.
 store = Storage()

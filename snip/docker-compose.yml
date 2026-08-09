@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: snipuser
+      POSTGRES_PASSWORD: snippassword
+      POSTGRES_DB: snip
+    ports:
+      - "5432:5432"
+    volumes:
+      - snip_pgdata:/var/lib/postgresql/data
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: snip
+      DB_USER: snipuser
+      DB_PASSWORD: snippassword
+    depends_on:
+      - db
+
+volumes:
+  snip_pgdata:
