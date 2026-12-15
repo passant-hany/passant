@@ -8,18 +8,27 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: snipuser
+          POSTGRES_PASSWORD: snippassword
+          POSTGRES_DB: snip
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U snipuser"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -r snip/app/requirements.txt
-            
-            - name: DEBUG where am I
-        run: |
-          pwd
-          ls
-      - run: python -m pytest app/tests
+      - run: python -m pytest
         working-directory: snip
 
   build-and-push:
@@ -46,6 +55,6 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
       - uses: docker/build-push-action@v6
         with:
-          context: ./snip/app
+          context: ./snip
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
